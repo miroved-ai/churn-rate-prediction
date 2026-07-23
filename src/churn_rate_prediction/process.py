@@ -60,7 +60,7 @@ def unique_analysis(df: pandas.DataFrame, verbose: bool = False) -> list[str]:
 
 
 def main():
-    logger = get_root_logger()
+    logger = logging.getLogger(__name__)
 
     df = pandas.read_csv(DATA_FILE_PATH, index_col="customerID")
 
@@ -151,4 +151,5 @@ def main():
 
 
 if __name__ == "__main__":
+    get_root_logger()
     main()
