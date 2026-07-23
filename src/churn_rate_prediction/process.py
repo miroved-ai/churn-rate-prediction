@@ -112,7 +112,26 @@ def main():
     X = df.drop(columns=["Churn"])
 
     numeric_features_with_null = ["TotalCharges"]
-    categorical_features = unique_analysis(X, verbose=False)
+    categorical_features = [
+        "gender",
+        "SeniorCitizen",
+        "Partner",
+        "Dependents",
+        "PhoneService",
+        "MultipleLines",
+        "InternetService",
+        "OnlineSecurity",
+        "OnlineBackup",
+        "DeviceProtection",
+        "TechSupport",
+        "StreamingTV",
+        "StreamingMovies",
+        "Contract",
+        "PaperlessBilling",
+        "PaymentMethod",
+    ]
+
+    # categorical_features = unique_analysis(X, verbose=True)
 
     preprocessor = ColumnTransformer(
         transformers=[
@@ -184,4 +203,4 @@ def main():
 
 if __name__ == "__main__":
     logger = get_root_logger()
-    create_example_env()
+    main()
