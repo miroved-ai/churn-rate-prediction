@@ -199,8 +199,3 @@ def main():
 
     logger.info("\n--- Logistic Regression Classification Report ---")
     logger.info(classification_report(y_test, y_pred))
-
-
-if __name__ == "__main__":
-    logger = get_root_logger()
-    main()
