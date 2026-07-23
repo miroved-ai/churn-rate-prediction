@@ -1,6 +1,6 @@
 import pandas
 import matplotlib.pyplot as plt
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sklearn.impute import SimpleImputer, MissingIndicator
 from sklearn.metrics import classification_report, RocCurveDisplay
 from sklearn.compose import ColumnTransformer
@@ -21,8 +21,13 @@ OUTPUT_DIRECTORY_PATH = os.path.join(WORKSPACE_DIRECTORY_PATH, ".output")
 
 
 class Config(BaseModel):
-    random_value: int | None = None
-    test_size: float = 0.2
+    random_value: int | None = Field(
+        default=None,
+        description="Seed for randomly generated parts of script. Set empty for random seed.",
+    )
+    test_size: float = Field(
+        default=0.2, description="Percent size of test set out of entire dataset."
+    )
 
 
 def config_from_env(env_path: str = ENV_PATH) -> Config:
@@ -46,13 +51,15 @@ def config_from_env(env_path: str = ENV_PATH) -> Config:
 
 def create_example_env():
 
-    default_config = Config().model_dump()
-
     with open(EXAMPLE_ENV_PATH, "w") as file:
         file.writelines(
-            f'{key.upper()}="{str(value)}"\n'
-            for key, value in default_config.items()
-            if value is not None
+            (
+                f'{key.upper()}="{str(value.default)}"'
+                if value.default is not None
+                else f"# {key.upper()}="
+            )
+            + f" # {value.description}\n"
+            for key, value in Config.model_fields.items()
         )
 
 
