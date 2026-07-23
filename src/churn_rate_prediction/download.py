@@ -3,6 +3,8 @@ import requests
 import os
 import logging
 
+from .logging import get_root_logger
+
 WORKSPACE_DIRECTORY_PATH = os.path.join(os.path.dirname(__file__), "..", "..")
 
 DATA_DIRECTORY_PATH = os.path.join(WORKSPACE_DIRECTORY_PATH, ".data")
@@ -32,4 +34,5 @@ def download_data():
 
 
 if __name__ == "__main__":
+    get_root_logger()
     download_data()

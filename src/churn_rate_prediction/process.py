@@ -12,7 +12,7 @@ from sklearn.model_selection import train_test_split
 import os
 import logging
 
-
+from .logging import get_root_logger
 from .download import DATA_FILE_PATH, WORKSPACE_DIRECTORY_PATH
 
 ENV_PATH = os.path.join(WORKSPACE_DIRECTORY_PATH, ".env")
@@ -61,14 +61,6 @@ def create_example_env():
             + f" # {value.description}\n"
             for key, value in Config.model_fields.items()
         )
-
-
-def get_root_logger():
-
-    logger = logging.getLogger()
-    logger.setLevel(logging.INFO)
-    logger.addHandler(logging.StreamHandler()) if not logger.hasHandlers() else None
-    return logger
 
 
 def unique_analysis(df: pandas.DataFrame, verbose: bool = False) -> list[str]:
