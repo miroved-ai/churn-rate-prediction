@@ -1,5 +1,6 @@
 import pandas
 import matplotlib.pyplot as plt
+from pydantic import BaseModel
 from sklearn.impute import SimpleImputer, MissingIndicator
 from sklearn.metrics import classification_report, RocCurveDisplay
 from sklearn.compose import ColumnTransformer
@@ -10,7 +11,7 @@ from sklearn.model_selection import train_test_split
 
 import os
 import logging
-from dataclasses import dataclass, asdict
+
 
 from .download import DATA_FILE_PATH, WORKSPACE_DIRECTORY_PATH
 
@@ -19,35 +20,39 @@ EXAMPLE_ENV_PATH = os.path.join(WORKSPACE_DIRECTORY_PATH, ".example.env")
 OUTPUT_DIRECTORY_PATH = os.path.join(WORKSPACE_DIRECTORY_PATH, ".output")
 
 
-@dataclass(frozen=True)
-class Config:
-    random_value: int = 42
+class Config(BaseModel):
+    random_value: int | None = None
     test_size: float = 0.2
 
 
-def config_from_env() -> Config:
+def config_from_env(env_path: str = ENV_PATH) -> Config:
 
     import dotenv
 
-    dotenv.load_dotenv(ENV_PATH)
+    dotenv.load_dotenv(env_path)
 
-    default_config = asdict(Config())
+    default_config = Config().model_dump()
 
-    return Config(
-        **{
-            key: value.__class__(os.getenv(key.upper(), str(value)))
-            for key, value in default_config.items()
-        }
+    env_config = Config.model_validate(
+        {key: os.getenv(key.upper(), value) for key, value in default_config.items()}
     )
+
+    logger = logging.getLogger(__name__)
+
+    logger.info(env_config.model_dump_json(indent=4, ensure_ascii=False))
+
+    return env_config
 
 
 def create_example_env():
 
-    default_config = asdict(Config())
+    default_config = Config().model_dump()
 
     with open(EXAMPLE_ENV_PATH, "w") as file:
         file.writelines(
-            f'{key.upper()}="{str(value)}"\n' for key, value in default_config.items()
+            f'{key.upper()}="{str(value)}"\n'
+            for key, value in default_config.items()
+            if value is not None
         )
 
 
@@ -166,7 +171,9 @@ def main():
     X_train = pipeline.fit_transform(X_train)
     X_test = pipeline.transform(X_test)
 
-    model = LogisticRegression(random_state=config.random_value, verbose=True)
+    model = LogisticRegression(
+        random_state=config.random_value, verbose=True, class_weight="balanced"
+    )
 
     model.fit(X_train, y_train)
 
@@ -199,3 +206,9 @@ def main():
 
     logger.info("\n--- Logistic Regression Classification Report ---")
     logger.info(classification_report(y_test, y_pred))
+
+
+if __name__ == "__main__":
+    get_root_logger()
+    create_example_env()
+    config_from_env(EXAMPLE_ENV_PATH)
