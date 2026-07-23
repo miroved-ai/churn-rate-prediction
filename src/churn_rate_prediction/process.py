@@ -10,10 +10,45 @@ from sklearn.model_selection import train_test_split
 
 import os
 import logging
+from dataclasses import dataclass, asdict
 
 from .download import DATA_FILE_PATH, WORKSPACE_DIRECTORY_PATH
 
+ENV_PATH = os.path.join(WORKSPACE_DIRECTORY_PATH, ".env")
+EXAMPLE_ENV_PATH = os.path.join(WORKSPACE_DIRECTORY_PATH, ".example.env")
 OUTPUT_DIRECTORY_PATH = os.path.join(WORKSPACE_DIRECTORY_PATH, ".output")
+
+
+@dataclass(frozen=True)
+class Config:
+    random_value: int = 42
+    test_size: float = 0.2
+
+
+def config_from_env() -> Config:
+
+    import dotenv
+
+    dotenv.load_dotenv(ENV_PATH)
+
+    default_config = asdict(Config())
+
+    return Config(
+        **{
+            key: value.__class__(os.getenv(key.upper(), str(value)))
+            for key, value in default_config.items()
+        }
+    )
+
+
+def create_example_env():
+
+    default_config = asdict(Config())
+
+    with open(EXAMPLE_ENV_PATH, "w") as file:
+        file.writelines(
+            f'{key.upper()}="{str(value)}"\n' for key, value in default_config.items()
+        )
 
 
 def get_root_logger():
@@ -61,6 +96,7 @@ def unique_analysis(df: pandas.DataFrame, verbose: bool = False) -> list[str]:
 
 def main():
     logger = logging.getLogger(__name__)
+    config = config_from_env()
 
     df = pandas.read_csv(DATA_FILE_PATH, index_col="customerID")
 
@@ -104,18 +140,14 @@ def main():
         [("preprocessor", preprocessor), ("standard_scaler", StandardScaler())]
     )
 
-    TEST_SIZE = 0.2
-
-    RANDOM_VALUE = 42
-
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=TEST_SIZE, random_state=RANDOM_VALUE, stratify=y
+        X, y, test_size=config.test_size, random_state=config.random_value, stratify=y
     )
 
     X_train = pipeline.fit_transform(X_train)
     X_test = pipeline.transform(X_test)
 
-    model = LogisticRegression(random_state=RANDOM_VALUE, verbose=True)
+    model = LogisticRegression(random_state=config.random_value, verbose=True)
 
     model.fit(X_train, y_train)
 
@@ -151,5 +183,5 @@ def main():
 
 
 if __name__ == "__main__":
-    get_root_logger()
-    main()
+    logger = get_root_logger()
+    create_example_env()
